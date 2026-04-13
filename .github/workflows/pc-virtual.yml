@@ -1,0 +1,108 @@
+name: PC Virtual TOP 2026 - AnyDesk + Voz + Apps
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pc-virtual:
+    runs-on: windows-latest
+    timeout-minutes: 9999
+
+    steps:
+
+      - name: Ativar audio do Windows
+        shell: powershell
+        run: |
+          Set-Service "Audiosrv" -StartupType Automatic
+          Set-Service "AudioEndpointBuilder" -StartupType Automatic
+          Start-Service "Audiosrv" -ErrorAction SilentlyContinue
+          Start-Service "AudioEndpointBuilder" -ErrorAction SilentlyContinue
+          reg add "HKLM\SYSTEM\CurrentControlSet\Services\Audiosrv" /v Start /t REG_DWORD /d 2 /f | Out-Null
+          reg add "HKLM\SYSTEM\CurrentControlSet\Services\AudioEndpointBuilder" /v Start /t REG_DWORD /d 2 /f | Out-Null
+          Write-Host "OK - Audio ativado"
+
+      - name: Turbinar desempenho
+        shell: powershell
+        run: |
+          powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
+          powercfg /hibernate off
+          Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl" "Win32PrioritySeparation" 38 -ErrorAction SilentlyContinue
+          Write-Host "OK - PC turbinado"
+
+      - name: Instalar AnyDesk
+        shell: powershell
+        run: |
+          Invoke-WebRequest "https://download.anydesk.com/AnyDesk.exe" -OutFile "C:\AnyDesk.exe" -UseBasicParsing
+          Start-Process "C:\AnyDesk.exe" -ArgumentList '--install "C:\Program Files (x86)\AnyDesk" --start-with-win --silent' -Wait -NoNewWindow
+          Start-Sleep -Seconds 12
+          Write-Host "OK - AnyDesk instalado"
+
+      - name: Senha e ID do AnyDesk
+        shell: powershell
+        run: |
+          $ad = "C:\Program Files (x86)\AnyDesk\AnyDesk.exe"
+          if (-not (Get-Process "AnyDesk" -ErrorAction SilentlyContinue)) {
+            Start-Process $ad
+            Start-Sleep -Seconds 8
+          }
+          cmd /c "echo minhasenha123 | `"$ad`" --set-password"
+          Start-Sleep -Seconds 4
+          Start-Process $ad -ArgumentList "--get-id" -RedirectStandardOutput "C:\ad_id.txt" -NoNewWindow -Wait
+          $id = (Get-Content "C:\ad_id.txt" -ErrorAction SilentlyContinue).Trim()
+          if (-not $id) {
+            $conf = Get-Content "C:\ProgramData\AnyDesk\system.conf" -ErrorAction SilentlyContinue
+            $id = ($conf | Select-String "ad.anynet.id").ToString().Split("=")[1].Trim()
+          }
+          Write-Host "================================"
+          Write-Host "SEU ID DO ANYDESK: $id"
+          Write-Host "SENHA: minhasenha123"
+          Write-Host "================================"
+
+      - name: Apps essenciais - Chrome Discord VLC 7zip Notepad++
+        shell: powershell
+        run: |
+          choco install googlechrome discord vlc 7zip notepadplusplus -y --no-progress --ignore-checksums
+        continue-on-error: true
+
+      - name: Apps dev - VSCode Python Git
+        shell: powershell
+        run: |
+          choco install vscode python git -y --no-progress --ignore-checksums
+        continue-on-error: true
+
+      - name: Design e midia - GIMP Inkscape OBS Spotify
+        shell: powershell
+        run: |
+          choco install gimp inkscape obs-studio spotify -y --no-progress --ignore-checksums
+        continue-on-error: true
+
+      - name: Utilitarios - WinRAR Firefox
+        shell: powershell
+        run: |
+          choco install winrar firefox -y --no-progress --ignore-checksums
+        continue-on-error: true
+
+      - name: Checagem final
+        shell: powershell
+        run: |
+          if (-not (Get-Process "AnyDesk" -ErrorAction SilentlyContinue)) {
+            Start-Process "C:\Program Files (x86)\AnyDesk\AnyDesk.exe"
+            Start-Sleep -Seconds 6
+          }
+          Write-Host "OK - AnyDesk rodando"
+          Write-Host "DICA DE SOM: Na sessao AnyDesk > 3 pontinhos > Permissoes > Ativar som"
+
+      - name: PC Virtual rodando - mantem ligado
+        shell: powershell
+        run: |
+          Write-Host "PC VIRTUAL TOP 2026 ATIVO!"
+          Write-Host "ID do AnyDesk apareceu no passo acima"
+          Write-Host "Senha: minhasenha123"
+          Write-Host "Apps: Chrome, Discord, VLC, OBS, Spotify, GIMP, Inkscape, VSCode, Python, Git, Notepad++, 7-Zip, WinRAR, Firefox"
+          Write-Host "Duracao: 6 horas"
+          while ($true) {
+            $t = Get-Date -Format "HH:mm:ss"
+            Write-Host "[$t] PC ativo"
+            Start-Sleep -Seconds 60
+          }
+          
